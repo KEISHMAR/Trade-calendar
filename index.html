@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10131b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trade Calendar">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Trade Calendar</title>
+<style>
+:root{color-scheme:dark;--bg:#10131b;--panel:#191e2a;--panel2:#222938;--text:#f4f6fb;--muted:#9ba6b8;--green:#35c98a;--red:#f07878;--line:#30394a;--accent:#9b8cff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:560px;margin:0 auto}.top{padding:20px 2px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px}.brand{font-size:20px;font-weight:750;letter-spacing:-.4px}.sub{font-size:12px;color:var(--muted);margin-top:4px}
+.switch{display:flex;background:var(--panel);padding:4px;border-radius:12px;gap:4px}.switch button{border:0;background:transparent;color:var(--muted);padding:9px 12px;border-radius:9px;font-weight:700}.switch button.active{background:var(--accent);color:white}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0}.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px 12px}.label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}.value{font-size:24px;font-weight:750;margin-top:7px}.value.rate{color:var(--green)}.small{font-size:12px;color:var(--muted);margin-top:3px}
+.calendar{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px 12px;margin-top:14px}.monthbar{display:flex;align-items:center;justify-content:space-between;margin:0 3px 14px}.monthbar strong{font-size:17px}.arrows{display:flex;gap:8px}.arrows button,.action{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:8px 12px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.dow{text-align:center;color:var(--muted);font-size:11px;padding:5px 0 8px}.day{min-height:61px;border:1px solid transparent;background:#202635;border-radius:10px;padding:6px 2px;text-align:center;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px}.day.empty{background:transparent}.day.today{border-color:var(--accent)}.day.selected{outline:2px solid var(--accent)}.day .num{font-size:13px}.day .count{font-size:10px;color:var(--muted)}.day .dot{font-size:10px;font-weight:800}.day.win .dot{color:var(--green)}.day.loss .dot{color:var(--red)}.day.mixed .dot{color:#f2c66d}
+.detail{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:16px}.detailhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px}.detailhead strong{font-size:15px}.counts{display:flex;gap:10px;color:var(--muted);font-size:13px}.counts b{color:var(--text)}.buttons{display:grid;grid-template-columns:1fr 1fr;gap:9px}.add{border:0;border-radius:12px;padding:13px;font-weight:750;font-size:15px}.add.win{background:rgba(53,201,138,.16);color:var(--green)}.add.loss{background:rgba(240,120,120,.16);color:var(--red)}.footer{display:flex;justify-content:space-between;align-items:center;margin-top:12px}.hint{color:var(--muted);font-size:11px;line-height:1.4}.reset{border:0;background:transparent;color:var(--muted);font-size:12px;text-decoration:underline;padding:8px}.tools{display:flex;gap:8px;margin-top:12px}.tools button,.tools label{flex:1;text-align:center;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;padding:11px 6px;font-size:12px;font-weight:650}.tools input{display:none}.msg{font-size:11px;color:var(--muted);line-height:1.45;margin:10px 2px}.emptymsg{text-align:center;color:var(--muted);font-size:12px;margin-top:14px}
+@media(max-width:370px){.day{min-height:53px}.value{font-size:21px}.card{padding:12px 9px}.switch button{padding:8px 9px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div><div class="brand">Trade Calendar</div><div class="sub">Win-rate tracker · VIX & Futures</div></div><div class="switch"><button id="vix" class="active">VIX</button><button id="futures">Futures</button></div></header>
+<section class="stats">
+ <div class="card"><div class="label">Win rate</div><div class="value rate" id="rate">0%</div><div class="small" id="rateNote">No trades yet</div></div>
+ <div class="card"><div class="label">Wins</div><div class="value" id="wins">0</div><div class="small">Winning trades</div></div>
+ <div class="card"><div class="label">Losses</div><div class="value" id="losses">0</div><div class="small">Losing trades</div></div>
+</section>
+<section class="calendar">
+ <div class="monthbar"><strong id="monthLabel"></strong><div class="arrows"><button id="prev" aria-label="Previous month">‹</button><button id="next" aria-label="Next month">›</button></div></div>
+ <div class="grid" id="calendarGrid"></div>
+</section>
+<section class="detail">
+ <div class="detailhead"><strong id="selectedLabel">Select a day</strong><div class="counts"><span>W <b id="dayWins">0</b></span><span>L <b id="dayLosses">0</b></span></div></div>
+ <div class="buttons"><button class="add win" id="addWin">＋ Add win</button><button class="add loss" id="addLoss">＋ Add loss</button></div>
+ <div class="footer"><div class="hint">Tap a date, then record each completed trade.<br>Win rate = wins ÷ (wins + losses).</div><button class="reset" id="undo">Undo last entry</button></div>
+</section>
+<div class="tools">
+ <button id="export">Export backup</button>
+ <label for="importFile">Import backup<input id="importFile" type="file" accept="application/json,.json"></label>
+</div>
+<p class="msg">Your data is stored on this device. Export a backup regularly and keep it in Files or iCloud Drive. Reinstalling the app, clearing website data, or switching devices can erase local records unless you restore a backup.</p>
+<div class="emptymsg" id="installHint">You can use this app offline after opening it once while online.</div>
+</main>
+<script>
+const KEY='trade-winrate-calendar-v2';
+let store={VIX:{},Futures:{}};
+try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&saved.VIX&&saved.Futures)store=saved}catch(e){}
+let mode='VIX',view=new Date(),selected=new Date();view.setDate(1);
+const $=id=>document.getElementById(id);
+const dateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const record=key=>store[mode][key]||{w:0,l:0};
+function save(){localStorage.setItem(KEY,JSON.stringify(store))}
+function totals(obj){return Object.values(obj).reduce((a,x)=>({w:a.w+(x.w||0),l:a.l+(x.l||0)}),{w:0,l:0})}
+function render(){
+ $('vix').classList.toggle('active',mode==='VIX');$('futures').classList.toggle('active',mode==='Futures');
+ const t=totals(store[mode]),n=t.w+t.l,p=n?Math.round(t.w/n*100):0;
+ $('rate').textContent=p+'%';$('wins').textContent=t.w;$('losses').textContent=t.l;$('rateNote').textContent=n?`${n} total trade${n===1?'':'s'}`:'No trades yet';
+ $('monthLabel').textContent=view.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ const grid=$('calendarGrid');grid.innerHTML='';
+ ['S','M','T','W','T','F','S'].forEach(x=>{let el=document.createElement('div');el.className='dow';el.textContent=x;grid.append(el)});
+ const first=new Date(view.getFullYear(),view.getMonth(),1).getDay(),days=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+ for(let i=0;i<first;i++){let el=document.createElement('div');el.className='day empty';grid.append(el)}
+ for(let d=1;d<=days;d++){const dt=new Date(view.getFullYear(),view.getMonth(),d),key=dateKey(dt),r=record(key),el=document.createElement('button');el.className='day';if(dateKey(dt)===dateKey(new Date()))el.classList.add('today');if(key===dateKey(selected))el.classList.add('selected');if(r.w&&r.l)el.classList.add('mixed');else if(r.w)el.classList.add('win');else if(r.l)el.classList.add('loss');el.innerHTML=`<span class="num">${d}</span><span class="count">${r.w+r.l?`${r.w+r.l} trade${r.w+r.l===1?'':'s'}`:''}</span><span class="dot">${r.w||r.l?(r.w&&r.l?`${r.w}W · ${r.l}L`:r.w?`${r.w}W`:`${r.l}L`):''}</span>`;el.addEventListener('click',()=>{selected=dt;render()});grid.append(el)}
+ const r=record(dateKey(selected));$('selectedLabel').textContent=selected.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'});$('dayWins').textContent=r.w;$('dayLosses').textContent=r.l;
+}
+function add(type){const k=dateKey(selected),r=record(k);r[type]++;store[mode][k]=r;save();render()}
+$('addWin').onclick=()=>add('w');$('addLoss').onclick=()=>add('l');
+$('undo').onclick=()=>{const k=dateKey(selected),r=record(k);if(r.w+r.l===0)return;if(r.l>0)r.l--;else r.w--;if(!r.w&&!r.l)delete store[mode][k];else store[mode][k]=r;save();render()};
+$('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()};
+$('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()};
+$('vix').onclick=()=>{mode='VIX';render()};$('futures').onclick=()=>{mode='Futures';render()};
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify({app:'Trade Calendar',version:2,exportedAt:new Date().toISOString(),data:store},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='trade-calendar-backup-'+dateKey(new Date())+'.json';a.click();URL.revokeObjectURL(a.href)};
+$('importFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=JSON.parse(await file.text());const d=parsed.data||parsed;if(!d.VIX||!d.Futures)throw Error();if(!confirm('Import this backup and replace the records currently on this device?'))return;store=d;save();render();alert('Backup restored successfully.')}catch(err){alert('That backup file is not valid.')}e.target.value=''};
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+</script></body></html>
